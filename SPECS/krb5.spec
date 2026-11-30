@@ -18,7 +18,7 @@ Summary: The Kerberos network authentication system
 Name: krb5
 Version: 1.18.2
 # for prerelease, should be e.g., 0.% {prerelease}.1% { ?dist } (without spaces)
-Release: 34%{?dist}
+Release: 34%{?dist}.1
 
 # lookaside-cached sources; two downloads and a build artifact
 Source0: https://web.mit.edu/kerberos/dist/krb5/1.18/krb5-%{version}%{prerelease}.tar.gz
@@ -119,6 +119,51 @@ Patch173: downstream-Do-not-block-HMAC-MD4-5-in-FIPS-mode.patch
 Patch174: Improve-ulog-block-resize-efficiency.patch
 Patch175: Fix-uninitialized-pointer-dereference-in-libkrad.patch
 Patch176: Fix-two-NegoEx-parsing-vulnerabilities.patch
+Patch177: Prevent-unsigned-integer-overflow-in-IAKERB.patch
+Patch178: Fix-unimportant-memory-leaks.patch
+Patch179: Fix-minor-ksu-memory-leak.patch
+Patch180: Fix-hex-key-input-handling-in-ktutil-addent.patch
+Patch181: Check-reply-length-before-V4-reply-check.patch
+Patch182: Fix-memory-leak-in-mpool_get-error-paths.patch
+Patch183: Correctly-abort-parse-on-invalid-JSON-array.patch
+Patch184: Validate-lengths-when-deserializing-profiles.patch
+Patch185: Fix-two-KDB-data-validation-issues.patch
+Patch186: Improve-libdb2-data-validation.patch
+Patch187: Skip-expired-keys-when-iterating-a-KEYRING-ccache.patch
+Patch188: Pass-through-null-deleg_cred-from-SPNEGO-to-mech.patch
+Patch189: Fix-leaks-on-error-in-PKINIT-signed-data-creation.patch
+Patch190: Check-for-empty-forwarded-creds-in-krb5-GSS-mech.patch
+Patch191: Avoid-null-dereference-in-krb5_rd_cred.patch
+Patch192: Avoid-another-null-dereference-in-krb5_rd_cred.patch
+Patch193: Add-xrealmauthz-KDC-policy-module-and-tests.patch
+Patch194: downstream-Install-xrealmauthz-like-other-plugins.patch
+Patch195: Prevent-null-dereference-in-PKINIT-CMS-processing.patch
+Patch196: Check-for-keyed-checksums-in-CAMMAC-verifiers.patch
+Patch197: Exclude-nested-AD-IF-RELEVANT-authdata-in-KDC.patch
+Patch198: Prevent-read-overruns-in-GSSRPC-svcauth_unix.patch
+Patch199: Prevent-null-deref-in-KDC-dispatch-corner-case.patch
+Patch200: Check-type-of-otherName-value-in-PKINIT-SAN-code.patch
+Patch201: Prevent-KDC-read-overrun-in-ASN.1-decoder.patch
+Patch202: Enforce-lockdown-bit-in-password-change-server.patch
+Patch203: Check-PAC-server-checksum-verification-result.patch
+Patch204: Consolidate-krb5-GSS-cred-cleanup.patch
+Patch205: Fix-leak-on-krb5-gss_accept_sec_context-failure.patch
+Patch206: Properly-verify-RPCSEC_GSS-call-arguments.patch
+Patch207: Disable-GSSRPC-AUTH_GSSAPI-flavor-by-default.patch
+Patch208: Free-call_arg-on-all-AUTH_GSSAPI-exit-paths.patch
+Patch209: Fix-RPC-leak-when-client-switches-from-RPCSEC_GSS.patch
+Patch210: Enforce-XDR-decode-size-limits.patch
+Patch211: Free-partial-tl-data-on-XDR-decode-failure.patch
+Patch212: Fix-leaks-when-decoding-GSS-buffers-in-libgssrpc.patch
+Patch213: Fix-leak-in-RPC-client-on-mismatched-ID.patch
+Patch214: Fix-memory-leak-in-auth_gssapi_wrap_data.patch
+Patch215: Fix-leak-on-error-in-xdr_krb5_keyblock.patch
+Patch216: Fix-leaks-in-lifecycle-of-RPCSEC_GSS-context.patch
+Patch217: Fix-leak-on-error-in-xdr_krb5_principal.patch
+Patch218: Fix-leak-on-error-in-process_chpw_request.patch
+Patch219: Prevent-null-dereferences-in-kadmind-server-stubs.patch
+Patch220: Avoid-repeated-reallocation-when-decoding-ASN.1.patch
+Patch221: Fix-leak-on-error-in-krb5_ktkdb_get_entry.patch
 
 License: MIT
 URL: http://web.mit.edu/kerberos/www/
@@ -289,6 +334,17 @@ Kerberos is a network authentication system. The krb5-pkinit
 package contains the PKINIT plugin, which allows clients
 to obtain initial credentials from a KDC using a private key and a
 certificate.
+
+%package xrealmauthz
+Summary: Xrealmauthz policy module for Kerberos 5 KDC
+Group: System Environment/Libraries
+Requires: %{name}-libs%{?_isa} = %{version}-%{release}
+
+%description xrealmauthz
+Kerberos is a network authentication system. The krb5-xrealmauthz
+package contains the xrealmauthz KDC plugin, which allows to configure
+access rules to local realm for client principals from direct or
+transitive cross-realms.
 
 %package -n libkadm5
 Summary: Kerberos 5 Administrative libraries
@@ -693,6 +749,12 @@ exit 0
 %dir %{_libdir}/krb5/plugins/preauth
 %{_libdir}/krb5/plugins/preauth/pkinit.so
 
+%files xrealmauthz
+%dir %{_libdir}/krb5
+%dir %{_libdir}/krb5/plugins
+%dir %{_libdir}/krb5/plugins/kdcpolicy
+%{_libdir}/krb5/plugins/kdcpolicy/xrealmauthz.so
+
 %files devel
 %docdir %{_mandir}
 %doc build-pdf/appdev.pdf build-pdf/plugindev.pdf
@@ -729,6 +791,92 @@ exit 0
 %{_libdir}/libkadm5srv_mit.so.*
 
 %changelog
+* Fri Nov 06 2026 Julien Rische <jrische@redhat.com> - 1.18.2-34.1
+- KDC unauthenticated memory leak DoS in KDB keytab key decryption error path (CVE-2026-112317)
+  Resolves: RHEL-292703
+- KDC unauthenticated CPU DoS via quadratic ASN.1 SEQUENCE OF decoding (CVE-2026-119079)
+  Resolves: RHEL-297095
+- kadmind authenticated DoS exploiting dereference of null policy name pointers (CVE-2026-112318)
+  Resolves: RHEL-292677
+- process_chpw_request leak
+  Resolves: RHEL-295975
+- xdr_krb5_principal decode leak
+  Resolves: RHEL-295972
+- RPCSEC_GSS context lifecycle leaks
+  Resolves: RHEL-295970
+- xdr_bytes() does not free its allocation on partial decode failure
+  Resolves: RHEL-295968
+- auth_gssapi_wrap_data xdr_bytes failure leak
+  Resolves: RHEL-295935
+- GSS-RPC client memory leak on XID mismatch retries (CVE-2026-112314)
+  Resolves: RHEL-292742
+- kadmind unauthenticated memory leak DoS in RPCSEC_GSS buffer decode failure (CVE-2026-112315)
+  Resolves: RHEL-292738
+- kadmind authenticated memory leak DoS in xdr_krb5_tl_data() decode failure (CVE-2026-112316)
+  Resolves: RHEL-292712
+- kadmind authenticated memory exhaustion DoS via unbounded RPC XDR allocation (CVE-2026-112319)
+  Resolves: RHEL-292654
+- kadmind unauthenticated memory leak DoS via GSS-RPC auth flavor switching (CVE-2026-112320)
+  Resolves: RHEL-292646
+- kadmind unauthenticated memory leak DoS via AUTH_GSSAPI_INIT error paths (CVE-2026-112321)
+  Resolves: RHEL-292633
+- kadmind unauthenticated memory exhaustion via failed AUTH_GSSAPI_INIT requests (CVE-2026-112323)
+  Resolves: RHEL-292604
+- kadmind unauthenticated CPU DoS via AUTH_GSSAPI client states cleanup (CVE-2026-112322)
+  Resolves: RHEL-292619
+- kadmind: request alteration and protected information disclosure (CVE-2026-118380)
+  Resolves: RHEL-297059
+- Memory leak on krb5 gss_accept_sec_context() failure
+  Resolves: RHEL-295983
+- Improper authorization via flawed PAC checksum verification (CVE-2026-111423)
+  Resolves: RHEL-297260
+- Unauthorized key reset of protected principal via kpasswd (CVE-2026-107884)
+  Resolves: RHEL-296212
+- Unauthenticated KDC DoS based on ASN.1 decoder read overrun (CVE-2026-107364)
+  Resolves: RHEL-303611
+- KDC DoS based on otherName value in PKINIT SAN code
+  Resolves: RHEL-295980
+- Null dereference in KDC dispatch corner case
+  Resolves: RHEL-295854
+- Read overruns in GSSRPC svcauth_unix
+  Resolves: RHEL-295978
+- KDC authdata filter does not catch KDC-issued types nested inside AD-IF-RELEVANT containers
+  Resolves: RHEL-295985
+- Alteration of authentication indicators in CAMMAC container (CVE-2026-71199)
+  Resolves: RHEL-297155
+- Unauthenticated KDC NULL pointer dereference KDC DoS via crafted PKINIT pre-auth request (CVE-2026-71200)
+  Resolves: RHEL-296772
+- Prevent unsigned int overflow in iakerb_save_token()
+  Resolves: RHEL-299183
+- Fix ksu memory leak in fcmd_resolve()
+  Resolves: RHEL-299184
+- Fix hex key input handling in ktutil addent
+  Resolves: RHEL-299179
+- Check reply length before V4 reply check
+  Resolves: RHEL-299180
+- Fix memory leak in mpool_get() error paths
+  Resolves: RHEL-299181
+- json: Correctly abort parse on invalid array
+  Resolves: RHEL-299182
+- Fix validation issues for trusted inputs
+  Resolves: RHEL-299175
+- Skip expired keys when iterating over KEYRING ccache
+  Resolves: RHEL-299176
+- Pass through null deleg_cred from SPNEGO to mech
+  Resolves: RHEL-299177
+- Fix leaks on error in PKINIT signed-data creation
+  Resolves: RHEL-299178
+- Dereference of empty first credential list element in GSS mechanism
+  Resolves: RHEL-296990
+- Null dereference of principal names in krb5_rd_cred()
+  Resolves: RHEL-296992
+- Denial of Service via malformed PAC in S4U2Proxy requests (CVE-2026-107708)
+  Resolves: RHEL-278448
+- Denial of Service via crafted forwarded credentials (CVE-2026-107778)
+  Resolves: RHEL-278452
+- Create sub-package for xrealmauthz KDC plugin
+  Resolves: RHEL-142575
+
 * Tue Apr 28 2026 Julien Rische <jrische@redhat.com> - 1.18.2-34
 - Fix NegoEx parsing vulnerabilities (CVE-2026-40355, CVE-2026-40356)
   Resolves: RHEL-171589 RHEL-171594
